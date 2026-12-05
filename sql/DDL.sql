@@ -44,3 +44,5 @@ CREATE TABLE HealthMetric (
         body_fat_percentage IS NOT NULL
     )
 );
+
+
