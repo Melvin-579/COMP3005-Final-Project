@@ -130,7 +130,8 @@ INSERT INTO FitnessClass (class_name, trainer_id, room_id, class_date, start_tim
 
 INSERT INTO MaintenanceRecord (equipment_id, issue_description, logged_at, maintenance_status, resolved_at, maintenance_notes) VALUES
     (3, 'Cable tension slipping on the left pulley', '2026-11-20 09:15', 'Open', NULL, NULL),
-    (1, 'Belt replacement and calibration', '2026-10-02 14:00', 'Resolved', '2026-10-02 16:30', 'Belt replaced under warranty');
+    (1, 'Belt replacement and calibration', '2026-10-02 14:00', 'Resolved', '2026-10-02 16:30', 'Belt replaced under warranty'),
+    (2, 'Resistance band fraying on the rowing handle', '2026-11-28 08:40', 'In Progress');
 
 INSERT INTO Invoice (member_id, due_date) VALUES
     (1, '2026-12-31'),
@@ -140,7 +141,10 @@ INSERT INTO Invoice (member_id, due_date) VALUES
 INSERT INTO InvoiceLineItem (invoice_id, line_no, description, amount) VALUES
     (1, 1, 'Monthly membership - December', 60.00),
     (1, 2, 'Personal training session',     45.00),
-    (2, 1, 'Monthly membership - December', 60.00);
+    (2, 1, 'Monthly membership - December', 60.00),
+    (3, 1, 'Group class enrollment - December', 30.00);
 
 INSERT INTO Payment (invoice_id, amount, payment_method, status, paid_at) VALUES
-    (1, 50.00, 'Credit Card', 'Completed', '2026-12-03 10:20');
+    (1, 50.00, 'Credit Card', 'Completed', '2026-12-03 10:20'),
+    (1, 25.00, 'Cash', 'Completed', '2026-12-04 09:05'),
+    (2, 60.00, 'Debit Card', 'Completed', '2026-12-03 15:40');
