@@ -1,0 +1,21 @@
+from member import member_menu
+
+def main():
+    while True:
+        print("\n========= FITNESS CLUB MANAGEMENT =========")
+        print("1. Member Management")
+        print("0. Exit")
+
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            member_menu()
+        elif choice == "0":
+            print("Exiting Fitness Club Management...")
+            break
+        else:
+            print("Invalid choice. Please try again.")
+
+
+if __name__ == "__main__":
+    main()

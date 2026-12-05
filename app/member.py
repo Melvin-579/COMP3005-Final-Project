@@ -49,7 +49,7 @@ def register_member():
 
 # Input function to update an existing member
 def update_member():
-    print("========= Update Member Profile =========")
+    print("\n========= Update Member Profile =========")
 
     member_id = input("Enter Member ID: ")
     first_name = input("New first name: ")
@@ -89,7 +89,7 @@ def update_member():
 
 # Input function to update a member's fitness goal 
 def update_fitness_goal():
-    print("========= Update Fitness Goal =========")
+    print("\n========= Update Fitness Goal =========")
 
     goal_id = input("Enter Goal ID: ")
     target_value = input("Enter new target value: ")
@@ -119,7 +119,7 @@ def update_fitness_goal():
 
 
 def add_health_metric():
-    print("========= Add Health Metric =========")
+    print("\n========= Add Health Metric =========")
 
     member_id = input("Enter Member ID: ")
     weight_lbs = input("Enter weight in lbs (optional): ")
@@ -173,7 +173,7 @@ def add_health_metric():
     
 
 def view_health_history():
-    print("========= Member Health History =========")
+    print("\n========= Member Health History =========")
 
     member_id = input("Enter Member ID: ")
     query = """
@@ -201,7 +201,7 @@ def view_health_history():
     
 # Input function that shows member health details
 def view_member_dashboard():
-    print("========= Member Dashboard =========")
+    print("\n========= Member Dashboard =========")
     member_id = input("Enter Member ID: ")
     query = """
         SELECT first_name, last_name, email
