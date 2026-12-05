@@ -2,10 +2,10 @@ import os
 import psycopg
 from dotenv import load_dotenv
 
-# Load database settings from .env
+# Load environment variables from .env
 load_dotenv()
 
-# Connect to PostgreSQL
+# Function to connect to PostgreSQL
 def get_connection():
     return psycopg.connect(
         dbname=os.getenv("DB_NAME"),
