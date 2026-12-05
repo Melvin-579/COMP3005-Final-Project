@@ -120,3 +120,50 @@ def create_class():
         print("Error: there is no trainer with that ID.")
     except CheckViolation:
         print("Error: end time must be after start time.")
+
+def log_maintenance():
+    print("\n========= Log Equipment Issue =========")
+    equipment_id = input("Equipment ID: ")
+    description = input("Issue description: ")
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                #status starts as open and logged_at to now, no need to change those two
+                cur.execute("""INSERT INTO MaintenanceRecord (equipment_id, issue_description)
+                               VALUES (%s, %s) RETURNING maintenance_id""", (equipment_id, description))
+                maintenance_id = cur.fetchone()[0]
+
+                #Making the machine be "under repair"
+                cur.execute("UPDATE Equipment SET equipment_status = 'Under Repair' WHERE equipment_id = %s", (equipment_id,))
+        print(f"Maintenance record {maintenance_id} logged; equipment {equipment_id} is now under repair.")
+    except ForeignKeyViolation:
+        print("Error: there is no equipment with that ID.")
+
+def resolve_maintenance():
+    print("\n========= Resolve Maintenance =========")
+    maintenance_id = input("Maintenance ID: ")
+    notes = input("Notes (optional): ")
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""UPDATE MaintenanceRecord
+                               SET maintenance_status = 'Resolved',
+                                   resolved_at = CURRENT_TIMESTAMP,
+                                   maintenance_notes = %s
+                               WHERE maintenance_id = %s
+                               AND maintenance_status <> 'Resolved'""", (notes or None, maintenance_id))
+
+                if cur.rowcount == 0:
+                    print("Error: no open record with that ID, may have already been resolved")
+                    return
+
+                cur.execute("""UPDATE Equipment SET equipment_status = 'Operational'
+                               WHERE equipment_id = (SELECT equipment_id FROM MaintenanceRecord WHERE maintenance_id = %s)
+                               AND NOT EXISTS (SELECT 1 FROM MaintenanceRecord m WHERE m.equipment_id = Equipment.equipment_id
+                               AND m.maintenance_status <> 'Resolved')""",(maintenance_id,))
+
+        print(f"Maintenance record {maintenance_id} resolved.")
+    except CheckViolation:
+        print("Error: that record could not be resolved")
