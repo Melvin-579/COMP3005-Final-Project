@@ -61,12 +61,28 @@ def assign_room():
    try:
        with get_connection() as conn:
            with conn.cursor() as cur:
-               cur.execute("SELECT class_date, start_time, end_time FROM FitnessClass WHERE class_id = %s", (class_id,))
+               #Get class informatin from the class_id that was passed.
+               cur.execute("""SELECT class_date, start_time, end_time, class_capacity
+                               FROM FitnessClass WHERE class_id = %s""", (class_id,),
+                )
+
                row = cur.fetchone()
+               #no row with this name found"
                if row is None:
-                   print("Error: Class not found.")
+                   print("Error: Class not found")
                    return
-               class_date, start_time, end_time = row
+
+               class_date, start_time, end_time, class_capacity = row
+
+               #Get capacity from room to see if the class can be put in this room
+               cur.execute("SELECT capacity FROM Room WHERE room_id = %s", (room_id,))
+               room = cur.fetchone()
+               if room is None:
+                   print("Error: there is no room with that ID.")
+                   return
+               if class_capacity > room[0]:
+                   print(f"Error: class capacity {class_capacity} exceeds room capacity {room[0]}.")
+                   return
 
                clash = _conflict_helper(cur, "room_id", room_id, class_date, start_time, end_time, class_id)
 
