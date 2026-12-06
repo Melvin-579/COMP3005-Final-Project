@@ -1,15 +1,17 @@
 from db import get_connection
 from psycopg.errors import CheckViolation, ForeignKeyViolation
 
-def _room_conflict(cur, room_id, class_date, start_time, end_time, exclude_class_id=None):
-    #Helper function, checks to see if there are any conflicts in the fitnessclass table.
-    cur.execute("""SELECT class_name, start_time, end_time
-                   FROM FitnessClass
-                   WHERE room_id = %s
-                   AND class_date = %s
-                   AND (%s IS NULL OR class_id <> %s)
-                   AND start_time < %s
-                   AND end_time > %s""",(room_id, class_date, exclude_class_id, exclude_class_id, end_time, start_time))
+def _conflict_helper(cur, column, resource_id, class_date, start_time, end_time, exlcude_class_id=None):
+    #helper class to make sure rooms and trainers are not double booked
+    if column not in ("room_id", "trainer_id"):
+        raise ValueError("unknown resource column")
+    cur.execute(f"""SELECT class_name, start_time, end_time
+                    FROM FitnessClass
+                    WHERE {column} = %s
+                    AND class_date = %s
+                    AND (%s IS NULL OR class_id <> %s)
+                    AND start_time < %s
+                    AND end_time > %s""", (resource_id, class_date, exlcude_class_id, exlcude_class_id, end_time, start_time))
     return cur.fetchone()
 
 def record_payment():
@@ -62,7 +64,7 @@ def assign_room():
                    return
                class_date, start_time, end_time = row
 
-               clash = _room_conflict(cur, room_id, class_date, start_time, end_time, class_id)
+               clash = _conflict_helper(cur, "room_id", room_id, class_date, start_time, end_time, class_id)
 
                if clash:
                    print(f"Room already booked: {clash[0]} from {clash[1]} to {clash[2]}.")
@@ -103,9 +105,12 @@ def create_class():
                     print(f"Error: capacity {capacity} exceeds room capacity {row[0]}.")
                     return
 
-                clash = _room_conflict(cur, room_id, class_date, start_time, end_time)
-                if clash:
-                    print(f"Room already booked: {clash[0]} from {clash[1]} to {clash[2]}.")
+                if _conflict_helper(cur, "room_id", room_id, class_date, start_time, end_time):
+                    print("Room already booked at this time.")
+                    return
+
+                if _conflict_helper(cur, "trainer_id", trainer_id, class_date, start_time, end_time):
+                    print("Trainer occupied at that time.")
                     return
 
                 cur.execute("""INSERT INTO FitnessClass
@@ -167,3 +172,29 @@ def resolve_maintenance():
         print(f"Maintenance record {maintenance_id} resolved.")
     except CheckViolation:
         print("Error: that record could not be resolved")
+
+def list_maintenance():
+    print("\n========= Maintenance Log =========")
+    equipment_id = input("Equipment ID: (keep blank to see all): ").strip()
+
+    query = """SELECT m.maintenance_id, e.equipment_name, m.maintenance_status, m.logged_at, m.resolved_at, m.issue_description
+               FROM MaintenanceRecord m
+               JOIN Equipment e on e.equipment_id = m.equipment_id"""
+
+    params = ()
+    if equipment_id:
+        query += " WHERE m.equipment_id = %s"
+        params = (equipment_id,)
+    query += " ORDER BY m.logged_at DESC"
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+    if not rows:
+        print("No maintenance records for that equipment.")
+        return
+
+    for mid, name, status, logged, resolved, issue in rows:
+        print(f"{mid:>3} {name:<16} {status:<12} logged {logged:%Y-%m-%d} {issue[:40]}")
