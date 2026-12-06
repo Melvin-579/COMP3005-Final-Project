@@ -1,5 +1,5 @@
 from db import get_connection
-from psycopg.errors import CheckViolation, ForeignKeyViolation
+from psycopg.errors import CheckViolation, ForeignKeyViolation, InvalidTextRepresentation
 
 def _conflict_helper(cur, column, resource_id, class_date, start_time, end_time, exlcude_class_id=None):
     #helper class to make sure rooms and trainers are not double booked
@@ -198,3 +198,70 @@ def list_maintenance():
 
     for mid, name, status, logged, resolved, issue in rows:
         print(f"{mid:>3} {name:<16} {status:<12} logged {logged:%Y-%m-%d} {issue[:40]}")
+
+
+def generate_invoice():
+    print("\n========= Generate Invoice =========")
+    member_id = input("Member ID: ")
+    due_date = input("Due date (YYYY-MM-DD): ")
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO Invoice (member_id, due_date)
+                               VALUES (%s, %s) RETURNING invoice_id""", (member_id, due_date))
+                invoice_id = cur.fetchone()[0]
+
+        print(f"Invoice {invoice_id} created for member {member_id}, due {due_date}.")
+    except ForeignKeyViolation:
+        print("Error: there is no member with that ID.")
+    except InvalidTextRepresentation:
+        print("Error: the due date must be in format YYYY-MM-DD.")
+
+def add_line_item():
+    print("\n========= Add Invoice Line Item =========")
+    invoice_id = input("Invoice ID: ")
+    description = input("Description: ")
+    amount = input("Amount: ")
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT COALESCE(MAX(line_no), 0) + 1 FROM InvoiceLineItem WHERE invoice_id = %s", (invoice_id,))
+                line_no = cur.fetchone()[0]
+
+                cur.execute("""INSERT INTO InvoiceLineItem (invoice_id, line_no, description, amount)
+                               VALUES (%s, %s, %s, %s)""", (invoice_id, line_no, description, amount))
+        print(f"Line {line_no} added to invoice {invoice_id}: {description}, {amount}.")
+    except ForeignKeyViolation:
+        print("Error: there is no invoice with that ID.")
+    except CheckViolation:
+        print("Error: the amount cannot be negative.")
+    except InvalidTextRepresentation:
+        print("Error: the amount must be a number.")
+
+def view_invoice():
+    print("\n========= Invoice Summary =========")
+    invoice_id = input("Invoice ID: ")
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""SELECT i.invoice_id, m.first_name || ' ' || m.last_name, i.due_date, i.invoice_status,
+                                COALESCE((SELECT SUM(amount) FROM InvoiceLineItem
+                                          WHERE invoice_id = i.invoice_id), 0),
+                                COALESCE((SELECT SUM(amount) FROM Payment
+                                          WHERE invoice_id = i.invoice_id
+                                          AND status = 'Completed'), 0)
+                           FROM Invoice i
+                           JOIN Member m ON m.member_id = i.member_id
+                           WHERE i.invoice_id = %s""", (invoice_id,))
+            row = cur.fetchone()
+
+            if row is None:
+                print("Error: there is no invoice with that ID.")
+                return
+
+            inv, member, due, status, owed, paid = row
+            print(f"Invoice {inv} member: {member}")
+            print(f"due {due} status: {status}")
+            print(f"owed {owed} paid {paid} outstanding {owed-paid}")
