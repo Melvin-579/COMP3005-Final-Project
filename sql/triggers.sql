@@ -41,5 +41,5 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_payment_status ON Payment;
 CREATE TRIGGER trg_payment_status
-AFTER INSERT OR UPDATE OR DELETE ON Payment
+AFTER INSERT OR UPDATE OR DELETE ON InvoiceLineItem
 FOR EACH ROW EXECUTE FUNCTION trg_payment_status();
