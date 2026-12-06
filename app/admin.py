@@ -1,17 +1,21 @@
 from db import get_connection
 from psycopg.errors import CheckViolation, ForeignKeyViolation, InvalidTextRepresentation
 
-def _conflict_helper(cur, column, resource_id, class_date, start_time, end_time, exlcude_class_id=None):
+def _conflict_helper(cur, column, resource_id, class_date, start_time, end_time, exclude_class_id=None):
     #helper class to make sure rooms and trainers are not double booked
     if column not in ("room_id", "trainer_id"):
         raise ValueError("unknown resource column")
-    cur.execute(f"""SELECT class_name, start_time, end_time
-                    FROM FitnessClass
-                    WHERE {column} = %s
-                    AND class_date = %s
-                    AND (%s IS NULL OR class_id <> %s)
-                    AND start_time < %s
-                    AND end_time > %s""", (resource_id, class_date, exlcude_class_id, exlcude_class_id, end_time, start_time))
+    sql = f"""SELECT class_name, start_time, end_time
+              FROM FitnessClass
+              WHERE {column} = %s
+              AND class_date = %s
+              AND start_time < %s
+              AND end_time > %s"""
+    params = [resource_id, class_date, end_time, start_time]
+    if exclude_class_id is not None:
+        sql += " AND class_id <> %s"
+        params.append(exclude_class_id)
+    cur.execute(sql, params)
     return cur.fetchone()
 
 def record_payment():
