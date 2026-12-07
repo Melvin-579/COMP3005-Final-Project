@@ -53,3 +53,4 @@ SELECT
 FROM Member m
 LEFT JOIN ActiveGoal ag ON m.member_id = ag.member_id
 LEFT JOIN LatestMetric lm ON m.member_id = lm.member_id;
+
