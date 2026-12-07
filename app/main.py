@@ -1,11 +1,13 @@
 from member import member_menu
 from trainer import trainer_menu
+from admin import admin_menu
 
 def main():
     while True:
         print("\n========= FITNESS CLUB MANAGEMENT =========")
         print("1. Member Management")
         print("2. Trainer Management")
+        print("3. Admin")
         print("0. Exit")
 
         choice = input("\nEnter your choice: ")
@@ -14,6 +16,8 @@ def main():
             member_menu()
         if choice == "2":
             trainer_menu()
+        if choice == "3":
+            admin_menu()
         elif choice == "0":
             print("Exiting Fitness Club Management...")
             break
