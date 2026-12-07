@@ -107,3 +107,4 @@ VALUES (1, 120.00);
 -- test empty health measurement
 INSERT INTO HealthMetric (member_id)
 VALUES (1);
+
