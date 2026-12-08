@@ -282,14 +282,12 @@ def view_invoice():
                 return
 
             inv, member, due, status, owed, paid = row
-            print(f"Invoice {inv} member: {member}")
-            print(f"due {due} status: {status}")
-            print(f"owed {owed} paid {paid} outstanding {owed-paid}")
+            print(f"Invoice: {inv}\nMember: {member}\nDue: {due}\nStatus: {status}\nOwed: {owed}\nPaid: {paid}\nOutstanding: {owed-paid}")
 
 
 def admin_menu():
     while True:
-        print("\n =========== Admin menu ==============")
+        print("\n=========== Admin menu ==============")
         print("1. Record Payment")
         print("2. Assign Room")
         print("3. Create Class")
@@ -297,7 +295,8 @@ def admin_menu():
         print("5. Resolve Maintenance")
         print("6. List Maintenance")
         print("7. Generate Invoice")
-        print("8. View Invoice")
+        print("8. Add Line Item")
+        print("9. View Invoice")
         print("0 Exit")
 
         choice = input("\nEnter your choice: ")
@@ -317,6 +316,8 @@ def admin_menu():
         elif choice == "7":
             generate_invoice()
         elif choice == "8":
+            add_line_item()
+        elif choice == "9":
             view_invoice()
         elif choice == "0":
             print("Exiting Admin Menu...")

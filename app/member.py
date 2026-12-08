@@ -6,8 +6,7 @@ from psycopg.errors import CheckViolation, ForeignKeyViolation, InvalidTextRepre
 
 # input function to register a member
 def register_member():
-    print("============ Member Registration ===================")
-    print("WELCOME TO FITNESS CLUB!")
+    print("\n============ Member Registration ===================")
     print("Enter your information below to get started!\n")
 
     first_name = input("First name: ")
@@ -85,6 +84,9 @@ def update_member():
 
     except UniqueViolation:
         print("Error: That email address is already registered.")
+
+# ADD A FUNCTION TO VIEW ALL REGISTERED MEMBERS
+# should show member id, first name, last name, email, dob, gender and phone number
 
 
 # Input function to update a member's fitness goal 

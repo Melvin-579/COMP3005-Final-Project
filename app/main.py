@@ -14,9 +14,9 @@ def main():
 
         if choice == "1":
             member_menu()
-        if choice == "2":
+        elif choice == "2":
             trainer_menu()
-        if choice == "3":
+        elif choice == "3":
             admin_menu()
         elif choice == "0":
             print("Exiting Fitness Club Management...")

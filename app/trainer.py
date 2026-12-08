@@ -1,11 +1,13 @@
 from db import get_connection
 from psycopg.errors import UniqueViolation, CheckViolation, ForeignKeyViolation, InvalidTextRepresentation
 
+import datetime
+
 #Register a trainer
 def register_trainer():
-    print("========= Trainer Registration =========")
+    print("\n========= Trainer Registration =========")
     print("Welcome To The Fitness Club Staff Portal")
-    print("Enter trainer information below:\n")
+    print("\nEnter trainer information below:\n")
 
     first_name = input("First name: ")
     last_name = input("Last name: ")
@@ -48,7 +50,7 @@ def register_trainer():
 
 #update an existing trainer
 def update_trainer():
-    print("========= Update Trainer Profile =========")
+    print("\n========= Update Trainer Profile =========")
 
     trainer_id = input("Enter Trainer ID: ")
     phone_number = input("New phone number: ")
@@ -83,7 +85,7 @@ def update_trainer():
 
 #Trainer availability table
 def add_trainer_availability():
-    print("========= Add Trainer Availability =========")
+    print("\n========= Add Trainer Availability =========")
 
     trainer_id = input("Enter Trainer ID: ")
     available_date = input("Available Date (YYYY-MM-DD): ")
@@ -132,15 +134,15 @@ def add_trainer_availability():
         print(f"An error occurred: {e}")
 
 #view trainer schedule
-def view_trainer_schedule():
-    print("========= My Schedule =========")
+def view_trainer_pt_class():
+    print("\n========= Trainer PTSessions and Classes =========")
     trainer_id = input("Enter Trainer ID: ")
 
     #pt sessions query
     pt_query = """
         SELECT 
             'PT Session' AS type, 
-            session_date AS date, 
+            availability_date AS date, 
             start_time, 
             end_time, 
             status
@@ -151,6 +153,7 @@ def view_trainer_schedule():
     class_query = """
         SELECT 
             'Class: ' || class_name AS type, 
+            class_id,
             class_date AS date, 
             start_time, 
             end_time, 
@@ -170,7 +173,7 @@ def view_trainer_schedule():
                 cur.execute(class_query, (trainer_id,))
                 classes = cur.fetchall()
 
-        print("\n--- Scheduled Sessions & Classes ---")
+        print("\n====== Scheduled Sessions & Classes ========")
         if not pt_sessions and not classes:
             print("No scheduled sessions or Fitness classes found.")
             return
@@ -188,8 +191,8 @@ def view_trainer_schedule():
 
 #member lookup function
 def member_lookup():
-    print("========= Member Lookup =========")
-    search_name = input("Enter Member's first or last name to search")
+    print("\n========= Member Lookup =========")
+    search_name = input("Enter Member's first or last name to search: ")
 
     member_query = """
         SELECT member_id, first_name, last_name, email 
@@ -260,13 +263,12 @@ def member_lookup():
 
 #enroll member in a class
 def enroll_member_in_class():
-    print("========= Enroll Member in Class =========")
+    print("\n========= Enroll Member in Class =========")
 
     member_id = input("Enter Member ID: ")
     class_id = input("Enter Class ID: ")
 
     #Automatically get today's date for enrollment
-    import datetime
     enrollment_date = datetime.date.today().strftime('%Y-%m-%d') 
     status = "Enrolled" # Default status
     
@@ -299,7 +301,7 @@ def enroll_member_in_class():
 
 #update class attendance
 def mark_class_attendance():
-    print("========= Mark Class Attendance =========")
+    print("\n========= Mark Class Attendance =========")
 
     enrollment_id = input("Enter Enrollment ID: ")
     
@@ -348,7 +350,7 @@ def trainer_menu():
         elif choice == "3":
             add_trainer_availability()
         elif choice == "4":
-            view_trainer_schedule()
+            view_trainer_pt_class()
         elif choice == "5":
             member_lookup()
         elif choice == "6":

@@ -25,18 +25,12 @@ SELECT
 
 FROM Member m;
 
--- Show the view results
-SELECT *
-FROM MemberHealthSummary
-ORDER BY member_id;
-
-
 -- Trainer Schedule View
 CREATE OR REPLACE VIEW TrainerScheduleView AS
 SELECT 
     t.trainer_id,
     'PT Session' AS event_type,
-    p.session_date AS event_date,
+    p.availability_date AS event_date,
     p.start_time,
     p.end_time,
     p.status AS event_status
@@ -87,3 +81,4 @@ SELECT
 FROM Member m
 LEFT JOIN ActiveGoal ag ON m.member_id = ag.member_id
 LEFT JOIN LatestMetric lm ON m.member_id = lm.member_id;
+

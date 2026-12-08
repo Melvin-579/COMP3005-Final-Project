@@ -56,6 +56,44 @@ CREATE TABLE Trainer (
     hire_date DATE NOT NULL
 );
 
+-- Rooms table
+CREATE TABLE Room (
+       room_id SERIAL PRIMARY KEY,
+       room_number VARCHAR(10) NOT NULL UNIQUE,
+       room_type VARCHAR(30) NOT NULL,
+       capacity INTEGER NOT NULL CHECK (capacity > 0)
+);
+
+-- Personal training sessions
+CREATE TABLE PTSession (
+    session_id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES Member(member_id),
+    trainer_id INTEGER NOT NULL REFERENCES Trainer(trainer_id),
+    availability_date DATE NOT NULL,
+    room_id INTEGER NOT NULL REFERENCES Room(room_id),
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
+        CHECK (status IN ('Scheduled', 'Completed', 'Cancelled')),
+    CONSTRAINT ptsession_valid_time
+        CHECK (end_time > start_time)
+);
+
+-- Create FitnessClass table
+CREATE TABLE FitnessClass (
+       class_id SERIAL PRIMARY KEY,
+       class_name VARCHAR(50) NOT NULL,
+       trainer_id INTEGER NOT NULL REFERENCES Trainer(trainer_id),
+       room_id INTEGER NOT NULL REFERENCES Room(room_id),
+       class_date DATE NOT NULL,
+       start_time TIME NOT NULL,
+       end_time TIME NOT NULL,
+       class_capacity INTEGER NOT NULL CHECK (class_capacity > 0),
+       class_status VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
+            CHECK (class_status IN ('Scheduled', 'Cancelled', 'Completed')),
+       CONSTRAINT class_times CHECK (end_time > start_time)
+);
+
 -- Requires fitnessClass table to exist
 CREATE TABLE IF NOT EXISTS TrainerAvailability (
     availability_id SERIAL PRIMARY KEY,
@@ -79,14 +117,6 @@ CREATE TABLE IF NOT EXISTS ClassEnrollment (
 );
 
 
--- Rooms table
-CREATE TABLE Room (
-       room_id SERIAL PRIMARY KEY,
-       room_number VARCHAR(10) NOT NULL UNIQUE,
-       room_type VARCHAR(30) NOT NULL,
-       capacity INTEGER NOT NULL CHECK (capacity > 0)
-);
-
 -- Create Equipment table
 CREATE TABLE Equipment (
        equipment_id SERIAL PRIMARY KEY,
@@ -95,20 +125,6 @@ CREATE TABLE Equipment (
        last_serviced DATE
 );
 
--- Create FitnessClass table
-CREATE TABLE FitnessClass (
-       class_id SERIAL PRIMARY KEY,
-       class_name VARCHAR(50) NOT NULL,
-       trainer_id INTEGER NOT NULL REFERENCES Trainer(trainer_id),
-       room_id INTEGER NOT NULL REFERENCES Room(room_id),
-       class_date DATE NOT NULL,
-       start_time TIME NOT NULL,
-       end_time TIME NOT NULL,
-       class_capacity INTEGER NOT NULL CHECK (class_capacity > 0),
-       class_status VARCHAR(20) NOT NULL DEFAULT 'Scheduled'
-            CHECK (class_status IN ('Scheduled', 'Cancelled', 'Completed')),
-       CONSTRAINT class_times CHECK (end_time > start_time)
-);
 
 -- Create MaintenanceRecord table
 CREATE TABLE MaintenanceRecord (
