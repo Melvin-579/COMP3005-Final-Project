@@ -1,6 +1,8 @@
 from db import get_connection
 from psycopg.errors import UniqueViolation, CheckViolation, ForeignKeyViolation, InvalidTextRepresentation
 
+from member import view_member_dashboard
+
 import datetime
 
 #Register a trainer
@@ -47,6 +49,48 @@ def register_trainer():
         print("Error: A trainer with this email already exists.")
     except Exception as e:
         print(f"An error has occured: {e}")
+
+
+# View all registered trainers
+def view_all_trainers():
+    print("\n========= Registered Trainers =========")
+
+    query = """
+        SELECT
+            trainer_id,
+            first_name,
+            last_name,
+            email,
+            phone_number,
+            specialization,
+            hire_date
+        FROM Trainer
+        ORDER BY trainer_id;
+    """
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(query)
+                trainers = cur.fetchall()
+
+        if not trainers:
+            print("No trainers are currently registered.")
+            return
+
+        for trainer in trainers:
+            print(f"\nTrainer ID: {trainer[0]}")
+            print(f"Name: {trainer[1]} {trainer[2]}")
+            print(f"Email: {trainer[3]}")
+            print(f"Phone Number: {trainer[4]}")
+            print(f"Specialization: {trainer[5]}")
+            print(f"Hire Date: {trainer[6]}")
+            print("--------------------------------")
+
+    except Exception as e:
+        print(f"An error occurred: {e}")
+
+
 
 #update an existing trainer
 def update_trainer():
@@ -134,71 +178,228 @@ def add_trainer_availability():
         print(f"An error occurred: {e}")
 
 #view trainer schedule
+
 def view_trainer_pt_class():
-    print("\n========= Trainer PTSessions and Classes =========")
+    print("\n========= Trainer PT Sessions and Classes =========")
     trainer_id = input("Enter Trainer ID: ")
 
-    #pt sessions query
+    # Get the trainer's PT sessions
     pt_query = """
-        SELECT 
-            'PT Session' AS type, 
-            availability_date AS date, 
-            start_time, 
-            end_time, 
+        SELECT
+            session_id,
+            availability_date,
+            start_time,
+            end_time,
             status
         FROM PTSession
-        WHERE trainer_id = %s;
+        WHERE trainer_id = %s
+        ORDER BY availability_date, start_time;
     """
-    #Fitness classes query
+
+    # Get the fitness classes taught by the trainer
     class_query = """
-        SELECT 
-            'Class: ' || class_name AS type, 
+        SELECT
             class_id,
-            class_date AS date, 
-            start_time, 
-            end_time, 
-            class_status AS status
+            class_name,
+            room_id,
+            class_date,
+            start_time,
+            end_time,
+            class_status
         FROM FitnessClass
-        WHERE trainer_id = %s;
+        WHERE trainer_id = %s
+        ORDER BY class_date, start_time;
     """
 
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:
-                #Fetch PT Sessions
+
+                # Fetch PT sessions
                 cur.execute(pt_query, (trainer_id,))
                 pt_sessions = cur.fetchall()
 
-                #Fetch Classes
+                # Fetch fitness classes
                 cur.execute(class_query, (trainer_id,))
                 classes = cur.fetchall()
 
-        print("\n====== Scheduled Sessions & Classes ========")
-        if not pt_sessions and not classes:
-            print("No scheduled sessions or Fitness classes found.")
-            return
+        # Display PT sessions
+        print("\n========= Personal Training Sessions =========")
 
-        # Print PT Sessions
-        for session in pt_sessions:
-            print(f"[{session[0]}] Date: {session[1]} | Time: {session[2]} - {session[3]} | Status: {session[4]}")
-            
-        # Print Classes
-        for cls in classes:
-            print(f"[{cls[0]}] Date: {cls[1]} | Time: {cls[2]} - {cls[3]} | Status: {cls[4]}")
+        if pt_sessions:
+            for session in pt_sessions:
+                print(f"\nSession ID: {session[0]}")
+                print(f"Date: {session[1]}")
+                print(f"Time: {session[2]} - {session[3]}")
+                print(f"Status: {session[4]}")
+        else:
+            print("No PT sessions found.")
+
+        # Display fitness classes
+        print("\n========= Fitness Classes =========")
+
+        if classes:
+            for cls in classes:
+                print(f"\nClass ID: {cls[0]}")
+                print(f"Class Name: {cls[1]}")
+                print(f"Room ID: {cls[2]}")
+                print(f"Date: {cls[3]}")
+                print(f"Time: {cls[4]} - {cls[5]}")
+                print(f"Status: {cls[6]}")
+        else:
+            print("No fitness classes found.")
 
     except Exception as e:
         print(f"An error occurred while fetching the schedule: {e}")
 
-#member lookup function
+
+
+# Enroll a member in a personal training session
+def enroll_member_in_pt_session():
+    print("\n========= Book PT Session =========")
+
+    member_id = input("Enter Member ID: ").strip()
+    trainer_id = input("Enter Trainer ID: ").strip()
+    session_date = input("Session Date (YYYY-MM-DD): ").strip()
+    room_id = input("Enter Room ID: ").strip()
+    start_time = input("Start Time (HH:MM): ").strip()
+    end_time = input("End Time (HH:MM): ").strip()
+
+    # Validate IDs and date/time formats
+    from datetime import datetime
+
+    if not all(value.isdigit() for value in (member_id, trainer_id, room_id)):
+        print("Error: IDs must be positive integers.")
+        return
+
+    if not all(int(value) > 0 for value in (member_id, trainer_id, room_id)):
+        print("Error: IDs must be positive integers.")
+        return
+
+    try:
+        datetime.strptime(session_date, "%Y-%m-%d")
+        start = datetime.strptime(start_time, "%H:%M").time()
+        end = datetime.strptime(end_time, "%H:%M").time()
+    except ValueError:
+        print("Error: Invalid date or time format.")
+        return
+
+    if end <= start:
+        print("Error: End time must be after start time.")
+        return
+
+    availability_query = """
+        SELECT availability_id
+        FROM TrainerAvailability
+        WHERE trainer_id = %s
+          AND available_date = %s
+          AND start_time <= %s
+          AND end_time >= %s;
+    """
+
+    conflict_query = """
+        SELECT session_id
+        FROM PTSession
+        WHERE availability_date = %s
+          AND status = 'Scheduled'
+          AND start_time < %s
+          AND end_time > %s
+          AND (
+              trainer_id = %s
+              OR member_id = %s
+              OR room_id = %s
+          );
+    """
+
+    class_conflict_query = """
+        SELECT class_id
+        FROM FitnessClass
+        WHERE class_date = %s
+          AND class_status = 'Scheduled'
+          AND start_time < %s
+          AND end_time > %s
+          AND (trainer_id = %s OR room_id = %s);
+    """
+
+    insert_query = """
+        INSERT INTO PTSession (
+            member_id,
+            trainer_id,
+            availability_date,
+            room_id,
+            start_time,
+            end_time,
+            status
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, 'Scheduled')
+        RETURNING session_id;
+    """
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+
+                # Trainer must be available for the entire session
+                cur.execute(
+                    availability_query,
+                    (trainer_id, session_date, start_time, end_time)
+                )
+
+                if cur.fetchone() is None:
+                    print("Error: Trainer is not available at this time.")
+                    return
+
+                # Trainer, member and room cannot have conflicting sessions
+                cur.execute(
+                    conflict_query,
+                    (session_date, end_time, start_time,
+                     trainer_id, member_id, room_id)
+                )
+
+                if cur.fetchone() is not None:
+                    print("Error: Trainer, member or room is already booked.")
+                    return
+
+                # Trainer and room cannot clash with a fitness class
+                cur.execute(
+                    class_conflict_query,
+                    (session_date, end_time, start_time,
+                     trainer_id, room_id)
+                )
+
+                if cur.fetchone() is not None:
+                    print("Error: Trainer or room has a fitness class at this time.")
+                    return
+
+                # Create the booking
+                cur.execute(
+                    insert_query,
+                    (member_id, trainer_id, session_date,
+                     room_id, start_time, end_time)
+                )
+
+                new_session_id = cur.fetchone()[0]
+
+        print(f"PT Session booked successfully! Session ID: {new_session_id}")
+
+    except Exception as e:
+        print(f"An error occurred while booking the session: {e}")
+
+
+
+# Search for a member and view their details
 def member_lookup():
     print("\n========= Member Lookup =========")
-    search_name = input("Enter Member's first or last name to search: ")
+
+    search_name = input("Enter Member's first or last name: ").strip()
 
     member_query = """
-        SELECT member_id, first_name, last_name, email 
+        SELECT member_id, first_name, last_name, email
         FROM Member
-        WHERE first_name ILIKE %s OR last_name ILIKE %s;
+        WHERE first_name ILIKE %s OR last_name ILIKE %s
+        ORDER BY member_id;
     """
+
     search_term = f"%{search_name}%"
 
     try:
@@ -208,58 +409,65 @@ def member_lookup():
                 members = cur.fetchall()
 
         if not members:
-            print("No members found matching that name.")
+            print("No members found.")
             return
 
-        #Display found members
+        # Display matching members
         print("\n--- Found Members ---")
+
         for m in members:
             print(f"ID: {m[0]} | Name: {m[1]} {m[2]} | Email: {m[3]}")
-        
-        #Ask which member to view details for
-        target_id = input("\nEnter the Member ID to view their details: ")
 
-        #Fetch Active Goal
-        goal_query = """
-            SELECT goal_type, target_value 
-            FROM FitnessGoal 
-            WHERE member_id = %s AND status = 'Active';
-        """
-        
-        #Fetch Latest Metric
-        metric_query = """
-            SELECT weight_lbs, running_distance_km, recorded_at
-            FROM HealthMetric 
-            WHERE member_id = %s 
-            ORDER BY recorded_at DESC LIMIT 1;
+        target_id = input("\nEnter Member ID to view: ").strip()
+
+        if not target_id.isdigit():
+            print("Invalid Member ID.")
+            return
+
+        target_id = int(target_id)
+
+        # Verify the member was included in the search results
+        if not any(m[0] == target_id for m in members):
+            print("Member ID not found in search results.")
+            return
+
+        # Reuse the dashboard function from member.py
+        view_member_dashboard(target_id)
+
+        # Retrieve registered fitness classes
+        class_query = """
+            SELECT
+                fc.class_name,
+                fc.class_date,
+                fc.start_time,
+                fc.end_time,
+                ce.attended
+            FROM ClassEnrollment ce
+            JOIN FitnessClass fc
+                ON ce.class_id = fc.class_id
+            WHERE ce.member_id = %s
+            ORDER BY fc.class_date, fc.start_time;
         """
 
         with get_connection() as conn:
             with conn.cursor() as cur:
-                #Get Goal
-                cur.execute(goal_query, (target_id,))
-                goal = cur.fetchone()
-                
-                #Get Metric
-                cur.execute(metric_query, (target_id,))
-                metric = cur.fetchone()
+                cur.execute(class_query, (target_id,))
+                classes = cur.fetchall()
 
-        print(f"\n--- Details for Member ID {target_id} ---")
-        
-        if goal:
-            print(f"Current Active Goal: {goal[0]} (Target: {goal[1]})")
-        else:
-            print("Current Active Goal: None")
+        print("\n========= Registered Fitness Classes =========")
 
-        if metric:
-            weight = metric[0] if metric[0] else "N/A"
-            distance = metric[1] if metric[1] else "N/A"
-            print(f"Latest Metric: Weight: {weight} lbs | Distance: {distance} km (Recorded: {metric[2]})")
+        if classes:
+            for cls in classes:
+                print(f"\nClass: {cls[0]}")
+                print(f"Date: {cls[1]}")
+                print(f"Time: {cls[2]} - {cls[3]}")
+                print(f"Attended: {'Yes' if cls[4] else 'No'}")
         else:
-            print("Latest Metric: None recorded")
+            print("Member is not registered in any classes.")
 
     except Exception as e:
         print(f"An error occurred during lookup: {e}")
+
 
 #enroll member in a class
 def enroll_member_in_class():
@@ -333,12 +541,14 @@ def trainer_menu():
     while True:
         print("\n========= TRAINER MANAGEMENT =========")
         print("1. Register Trainer")
-        print("2. Update Trainer Profile")
-        print("3. Set Availability")
-        print("4. View Schedule")
-        print("5. Member Lookup")
-        print("6. Enroll Member in class")
-        print("7. Mark Class Attendance")
+        print("2. View Registered Trainers")
+        print("3. Update Trainer Profile")
+        print("4. Set Trainer Availability")
+        print("5. View Trainer Schedule")
+        print("6. Member Lookup")
+        print("7. Enroll Member for PT Session")
+        print("8. Enroll Member in class")
+        print("9. Mark Class Attendance")
         print("0. Exit")
 
         choice = input("Enter your choice: ")
@@ -346,16 +556,20 @@ def trainer_menu():
         if choice == "1":
             register_trainer()
         elif choice == "2":
-            update_trainer()
+            view_all_trainers()
         elif choice == "3":
+            update_trainer()
+        elif choice == "4":
             add_trainer_availability()
         elif choice == "4":
             view_trainer_pt_class()
         elif choice == "5":
             member_lookup()
         elif choice == "6":
-            enroll_member_in_class()
+            enroll_member_in_pt_session()
         elif choice == "7":
+            enroll_member_in_class()
+        elif choice == "8":
             mark_class_attendance()
         elif choice == "0":
             print("Exiting Trainer Management...")

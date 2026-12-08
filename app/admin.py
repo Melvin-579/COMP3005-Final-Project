@@ -319,7 +319,7 @@ def admin_menu():
             add_line_item()
         elif choice == "9":
             view_invoice()
-        elif choice == "0":
+        elif choice == "0.":
             print("Exiting Admin Menu...")
             break
         else:

@@ -202,9 +202,13 @@ def view_health_history():
         print("No health measurements found.")
     
 # Input function that shows member health details
-def view_member_dashboard():
+def view_member_dashboard(member_id=None):
     print("\n========= Member Dashboard =========")
     member_id = input("Enter Member ID: ")
+
+    if member_id is None:
+        member_id = input("Enter Member ID: ")
+        
     query = """
         SELECT first_name, last_name, email
         FROM Member
