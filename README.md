@@ -6,11 +6,11 @@
 - Implemented database setup, main.py and member.py functions, as well the DDL and DML queries related to them.
 - Designed Relational Schema
 
-**Paul Harry Thuema (student id)**
+**Paul Harry Thuema (101299749)**
 - Implemented trainer.py functions with DDL, DML and indexes queries for them.
 - Designed ER Diagram
 
-**Jose Rodriguez (student id)**
+**Jose Rodriguez (101104860)**
 - Implemented admin.py functions with DDL. DML and trigger queries for them.
 - Made Normalization document
 
@@ -47,7 +47,6 @@ COMP3005-Final-Project/
 │   ├── indexes.sql
 │   ├── triggers.sql
 │   └── views.sql
-├── .env.example
 └── README.md
 ```
 
