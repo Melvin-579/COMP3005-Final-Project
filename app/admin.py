@@ -1,5 +1,6 @@
 from db import get_connection
 from psycopg.errors import CheckViolation, ForeignKeyViolation, InvalidTextRepresentation
+from decimal import Decimal, InvalidOperation
 
 def _conflict_helper(cur, column, resource_id, class_date, start_time, end_time, exclude_class_id=None):
     #helper class to make sure rooms and trainers are not double booked
@@ -22,9 +23,58 @@ def record_payment():
     print("\n========= Record Payment =========")
     #get input
     invoice_id = input("Invoice ID: ")
-    amount = input("Amount: ")
-    method = input("Payment method (Cash/Credit Card/Debit Card/Bank Transfer): ")
 
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""SELECT i.invoice_status, COALESCE((SELECT SUM(amount) FROM InvoiceLineItem
+                            WHERE invoice_id = i.invoice_id), 0),
+                            COALESCE((SELECT SUM(amount) FROM Payment
+                            WHERE invoice_id = i.invoice_id
+                            AND status = 'Completed'), 0)
+            FROM Invoice i
+            WHERE i.invoice_id = %s""", (invoice_id,))
+            row = cur.fetchone()
+
+    if row is None:
+        print("Error: invoice not found.")
+        return
+
+    invoice_status, owed, paid = row
+    remaining = owed - paid
+    print(f"Owed:       {owed:.2f}")
+    print(f"Paid:       {paid:.2f}")
+    print(f"Outstanding:{max(remaining, Decimal('0')):.2f}")
+
+    if invoice_status == "Cancelled" or remaining <= 0:
+        print ("Error: this invoice cannot accept a payment.")
+        return
+
+    amount = Decimal(input("Amount: ").strip())
+
+    if not amount.is_finite() or amount <= 0:
+        print("Error: amount must be greater than zero.")
+        return
+    if amount.as_tuple().exponent < -2:
+        print("Error: use at most two decimal places.")
+        return
+    if amount > remaining:
+        print(f"Error: amount cannot exceed {remaining:.2f}.")
+        return
+
+    methods = {
+        "cash":"Cash",
+        "credit card": "Credit Card",
+        "debit card": "Debit Card",
+        "bank transfer": "Bank Transfer",
+    }
+
+    method = methods.get(
+        input("Payment method (Cash/Credit Card/Debit card/ Bank Transfer): ").strip().lower()
+    )
+
+    if method is None:
+        print("Error: invalid payment method.")
+        return
     #prepares the query to insert the payment
     insert = """INSERT INTO Payment (invoice_id, amount, payment_method, status, paid_at)
                 VALUES (%s, %s, %s, 'Completed', CURRENT_TIMESTAMP)
@@ -38,7 +88,7 @@ def record_payment():
                 cur.execute(insert, (invoice_id, amount, method))
                 #get payment_id and status of invoice
                 payment_id = cur.fetchone()[0]
-                cur.execute("SELECT invoice_status FROM Invoice WHERE invoice_id = %s", (invoice_id,))
+                cur.execute("SELECT invoice_status FROM Invoice WHERE invoice_id = %s",(invoice_id,))
                 status = cur.fetchone()[0]
 
         #confirmation messages
@@ -238,6 +288,31 @@ def generate_invoice():
     except InvalidTextRepresentation:
         print("Error: the due date must be in format YYYY-MM-DD.")
 
+
+def view_rooms():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""SELECT r.room_number, r.room_type, r.capacity,
+            CASE
+                WHEN EXISTS(
+                    SELECT 1 FROM FitnessClass c
+                    WHERE c.room_id = r.room_id
+                    AND c.class_status = 'Scheduled'
+                    AND (
+                        c.class_date > CURRENT_DATE
+                        OR (c.class_date = CURRENT_DATE AND c.end_time > LOCALTIME)
+                    )
+            ) THEN 'Scheduled'
+            ELSE 'Available'
+            END AS room_status
+            FROM Room r
+            ORDER BY r.room_number""")
+
+            rows = cur.fetchall()
+    for number, room_type, capacity, status in rows:
+        print(f"Room {number} | {room_type} | Capacity: {capacity} | {status}")
+
+
 def add_line_item():
     print("\n========= Add Invoice Line Item =========")
     invoice_id = input("Invoice ID: ")
@@ -282,12 +357,14 @@ def view_invoice():
                 return
 
             inv, member, due, status, owed, paid = row
-            print(f"Invoice: {inv}\nMember: {member}\nDue: {due}\nStatus: {status}\nOwed: {owed}\nPaid: {paid}\nOutstanding: {owed-paid}")
+            print(f"Invoice {inv} member: {member}")
+            print(f"due {due} status: {status}")
+            print(f"owed {owed} paid {paid} outstanding {owed-paid}")
 
 
 def admin_menu():
     while True:
-        print("\n=========== Admin menu ==============")
+        print("\n =========== Admin menu ==============")
         print("1. Record Payment")
         print("2. Assign Room")
         print("3. Create Class")
@@ -295,8 +372,9 @@ def admin_menu():
         print("5. Resolve Maintenance")
         print("6. List Maintenance")
         print("7. Generate Invoice")
-        print("8. Add Line Item")
-        print("9. View Invoice")
+        print("8. View Invoice")
+        print("9. Add item to invoice")
+        print("10.View Rooms")
         print("0 Exit")
 
         choice = input("\nEnter your choice: ")
@@ -316,10 +394,12 @@ def admin_menu():
         elif choice == "7":
             generate_invoice()
         elif choice == "8":
-            add_line_item()
-        elif choice == "9":
             view_invoice()
-        elif choice == "0.":
+        elif choice == "9":
+            add_line_item()
+        elif choice == "10":
+            view_rooms()
+        elif choice == "0":
             print("Exiting Admin Menu...")
             break
         else:
