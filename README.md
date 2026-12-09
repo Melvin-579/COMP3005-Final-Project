@@ -90,7 +90,7 @@ DB_HOST=localhost
 DB_PORT=5432
 ```
 
-Replace `YOUR_POSTGRES_PASSWORD` with your local PostgreSQL password. The `app/db.py` file reads these values. Do not submit your real `.env` file.
+Replace `YOUR_POSTGRES_PASSWORD` with your local PostgreSQL password. The `app/db.py` file reads these values.
 
 **4. Run the application**
 
@@ -104,7 +104,7 @@ python app/main.py
 
 ### Member Management (`member.py`)
 
-Members can register, update their profiles and fitness goals, record health metrics, view health history, and view their dashboard.
+Counter Staff can register, update the profiles and fitness goals, record health metrics, view health history, and view the member dashboard.
 
 ### Trainer Management (`trainer.py`)
 
@@ -130,5 +130,3 @@ SELECT * FROM Payment;
 ```
 
 ## Demonstration Video
-
-[Add demonstration video URL here]

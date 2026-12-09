@@ -85,8 +85,47 @@ def update_member():
     except UniqueViolation:
         print("Error: That email address is already registered.")
 
-# ADD A FUNCTION TO VIEW ALL REGISTERED MEMBERS
-# should show member id, first name, last name, email, dob, gender and phone number
+
+# View all registered members
+def view_all_members():
+    print("\n========= REGISTERED MEMBERS =========")
+
+    query = """
+        SELECT
+            member_id,
+            first_name,
+            last_name,
+            email,
+            date_of_birth,
+            gender,
+            phone_number
+        FROM Member
+        ORDER BY member_id;
+    """
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(query)
+                members = cur.fetchall()
+
+        if not members:
+            print("No members are currently registered.")
+            return
+
+        # Display each member's information
+        for member in members:
+            print(f"\nMember ID: {member[0]}")
+            print(f"Name: {member[1]} {member[2]}")
+            print(f"Email: {member[3]}")
+            print(f"Date of Birth: {member[4]}")
+            print(f"Gender: {member[5]}")
+            print(f"Phone Number: {member[6]}")
+            print("--------------------------------")
+
+    except Exception as e:
+        print(f"An error occurred while fetching members: {e}")
+
 
 
 # Input function to update a member's fitness goal 
@@ -330,10 +369,11 @@ def member_menu():
         print("\n========= MEMBER MANAGEMENT =========")
         print("1. Register Member")
         print("2. Update Member Profile")
-        print("3. Update Fitness Goal")
-        print("4. Add Health Metric")
-        print("5. View Health History")
-        print("6. View Member Dashboard")
+        print("3. View All Registed Members")
+        print("4. Update Fitness Goal")
+        print("5. Add Health Metric")
+        print("6. View Health History")
+        print("7. View Member Dashboard")
         print("0. Exit")
 
         choice = input("Enter your choice: ")
@@ -343,12 +383,14 @@ def member_menu():
         elif choice == "2":
             update_member()
         elif choice == "3":
-            update_fitness_goal()
+            view_all_members()
         elif choice == "4":
-            add_health_metric()
+            update_fitness_goal()
         elif choice == "5":
-            view_health_history()
+            add_health_metric()
         elif choice == "6":
+            view_health_history()
+        elif choice == "7":
             view_member_dashboard()
         elif choice == "0":
             print("Exiting Member Management...")
