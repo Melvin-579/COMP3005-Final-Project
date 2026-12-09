@@ -128,6 +128,81 @@ def view_all_members():
 
 
 
+# Add a new fitness goal to an existing member
+def add_fitness_goal():
+    print("\n========= ADD FITNESS GOAL =========")
+
+    member_id = input("Enter Member ID: ").strip()
+
+    if not member_id.isdigit():
+        print("Invalid Member ID.")
+        return
+
+    print("\n1. Weight Loss")
+    print("2. Running Distance")
+
+    choice = input("Choose Goal Type: ").strip()
+
+    if choice == "1":
+        goal_type = "weight_loss"
+    elif choice == "2":
+        goal_type = "running_distance"
+    else:
+        print("Invalid goal type.")
+        return
+
+
+    try:
+        target_value = float(input("Enter Target Value: "))
+
+        if target_value <= 0:
+            print("Target value must be greater than zero.")
+            return
+
+    except ValueError:
+        print("Invalid target value.")
+        return
+
+    check_query = """
+        SELECT member_id
+        FROM Member
+        WHERE member_id = %s;
+    """
+
+    insert_query = """
+        INSERT INTO FitnessGoal (
+            member_id,
+            goal_type,
+            target_value,
+            status
+        )
+        VALUES (%s, %s, %s, 'Active')
+        RETURNING goal_id;
+    """
+
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+
+                cur.execute(check_query, (member_id,))
+
+                if cur.fetchone() is None:
+                    print("Member not found.")
+                    return
+
+                cur.execute(
+                    insert_query,
+                    (member_id, goal_type, target_value)
+                )
+
+                new_goal_id = cur.fetchone()[0]
+
+        print(f"Fitness goal added successfully! Goal ID: {new_goal_id}")
+
+    except Exception as e:
+        print(f"An error occurred while adding the fitness goal: {e}")
+
+
 # Input function to update a member's fitness goal 
 def update_fitness_goal():
     print("\n========= Update Fitness Goal =========")
@@ -213,10 +288,12 @@ def add_health_metric():
         print("Error: Please enter valid numeric values.")
     
 
+
 def view_health_history():
     print("\n========= Member Health History =========")
 
     member_id = input("Enter Member ID: ")
+
     query = """
         SELECT
             metric_id,
@@ -230,15 +307,25 @@ def view_health_history():
         WHERE member_id = %s
         ORDER BY recorded_at DESC, metric_id DESC;
     """
+
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(query, (member_id,))
             records = cur.fetchall()
+
     if records:
         for record in records:
-            print(record)
+            print("\n--------------------------------")
+            print(f"Metric ID: {record[0]}")
+            print(f"Weight: {record[1]} lbs" if record[1] is not None else "Weight: N/A")
+            print(f"Height: {record[2]} cm" if record[2] is not None else "Height: N/A")
+            print(f"Heart Rate: {record[3]} bpm" if record[3] is not None else "Heart Rate: N/A")
+            print(f"Running Distance: {record[4]} km" if record[4] is not None else "Running Distance: N/A")
+            print(f"Body Fat: {record[5]}%" if record[5] is not None else "Body Fat: N/A")
+            print(f"Recorded At: {record[6].strftime('%Y-%m-%d %H:%M')}")
     else:
         print("No health measurements found.")
+
     
 # Input function that shows member health details
 def view_member_dashboard(member_id=None):
@@ -363,17 +450,17 @@ def view_member_dashboard(member_id=None):
         print("No active fitness goals found.")
 
 
-
 def member_menu():
     while True:
         print("\n========= MEMBER MANAGEMENT =========")
         print("1. Register Member")
         print("2. Update Member Profile")
         print("3. View All Registed Members")
-        print("4. Update Fitness Goal")
-        print("5. Add Health Metric")
-        print("6. View Health History")
-        print("7. View Member Dashboard")
+        print("4. Add Fitness Goal")
+        print("5. Update Fitness Goal")
+        print("6. Add Health Metric")
+        print("7. View Health History")
+        print("8. View Member Dashboard")
         print("0. Exit")
 
         choice = input("Enter your choice: ")
@@ -385,12 +472,14 @@ def member_menu():
         elif choice == "3":
             view_all_members()
         elif choice == "4":
-            update_fitness_goal()
+            add_fitness_goal()
         elif choice == "5":
-            add_health_metric()
+            update_fitness_goal()
         elif choice == "6":
-            view_health_history()
+            add_health_metric()
         elif choice == "7":
+            view_health_history()
+        elif choice == "8":
             view_member_dashboard()
         elif choice == "0":
             print("Exiting Member Management...")
